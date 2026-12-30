@@ -132,6 +132,7 @@ class StarTools:
 
         event = adapter.create_event(abm)
         event.is_wake = is_wake
+        event.is_at_or_wake_command = is_wake
         adapter.commit_event(event)
 
     @classmethod

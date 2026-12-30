@@ -1,12 +1,33 @@
 import sys
 from pathlib import Path
 from types import ModuleType
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import pytest
+
+from astrbot.api.platform import AstrBotMessage
 from astrbot.core.star.base import Star
 from astrbot.core.star.star import StarMetadata, star_map
 from astrbot.core.star.star_manager import PluginManager
 from astrbot.core.star.star_tools import StarTools
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_wake", [True, False])
+async def test_create_event_sets_llm_wake_flag(monkeypatch, is_wake):
+    adapter = Mock()
+    adapter.meta.return_value.id = "telegram"
+    adapter.create_event.return_value.is_at_or_wake_command = False
+    context = Mock()
+    context.platform_manager.get_insts.return_value = [adapter]
+    monkeypatch.setattr(StarTools, "_context", context)
+
+    await StarTools.create_event(AstrBotMessage(), platform="telegram", is_wake=is_wake)
+
+    event = adapter.create_event.return_value
+    adapter.commit_event.assert_called_once_with(event)
+    assert event.is_wake is is_wake
+    assert event.is_at_or_wake_command is is_wake
 
 
 def test_get_classes_falls_back_to_star_subclass_without_plugin_suffix():
